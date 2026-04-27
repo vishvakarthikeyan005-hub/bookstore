@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<script>
+let booksData = [];
+let ordersData = [];
+async function loadInventory() {
+try {
+const res = await fetch('php/fetch_books.php');
+booksData = await res.json();
+renderInventory();
+updateStats();
+} catch {
+document.getElementById('inventoryBody').innerHTML =
+'<tr><td colspan="7" style="text-align:center;color:red;padding:1rem">Failed to load books. Is PHP running?</td></tr>';
+}
+}
+loadInventory();
+loadOrders();
+</script>

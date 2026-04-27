@@ -1,0 +1,86 @@
+<script>
+const GENRE_COLORS = {
+'Classic':  ['#2c3e50','#3498db'], 'Fiction':  ['#6c3483','#a569bd'],
+'Dystopia': ['#212f3d','#e74c3c'], 'Romance':  ['#922b21','#e8a0a0'],
+'Fantasy':  ['#0e6655','#52be80'], 'Self-Help':['#784212','#f0b27a'],
+'History':  ['#4d5656','#aab7b8'], 'General':  ['#1a5276','#5dade2']
+};
+const BOOK_EMOJIS = ['','','','','','',''];
+let allBooks = [];
+// Fetch books from PHP backend
+async function loadBooks() {
+try {
+const res = await fetch('php/fetch_books.php');
+allBooks = await res.json();
+populateGenreFilter();
+renderBooks(allBooks);
+} catch (e) {
+document.getElementById('bookGrid').innerHTML =
+'<p class="empty-state"> Could not load books. Make sure the PHP server is running.</p>';
+}
+}
+function populateGenreFilter() {
+const genres = [...new Set(allBooks.map(b => b.genre))].sort();
+const sel = document.getElementById('genreFilter');
+genres.forEach(g => {
+const opt = document.createElement('option');
+opt.value = g; opt.textContent = g;
+sel.appendChild(opt);
+});
+}
+function renderBooks(books) {
+const grid = document.getElementById('bookGrid');
+document.getElementById('countBadge').textContent = `${books.length} book${books.length !== 1 ? 's' : ''} found`;
+if (books.length === 0) {
+grid.innerHTML = '<p class="empty-state"> No books match your search.</p>';
+return;
+}
+grid.innerHTML = books.map((b, i) => {
+const colors = GENRE_COLORS[b.genre] || GENRE_COLORS['General'];
+const emoji  = BOOK_EMOJIS[b.book_id % BOOK_EMOJIS.length];
+const stockClass = b.stock === 0 ? 'out' : b.stock < 10 ? 'low' : '';
+const stockLabel = b.stock === 0 ? 'Out of Stock' : b.stock < 10 ? `Only ${b.stock} left!` : `${b.stock} in stock`;
+// Check if book has a cover image
+const hasImage = b.cover_url && b.cover_url.trim() !== '';
+const coverContent = hasImage
+? `<img src="${b.cover_url}" alt="${b.title}" onerror="this.style.display='none'; this.parentElement.style.background='linear-gradient(135deg,${colors[0]},${colors[1]})'; this.parentElement.innerHTML='<span>${emoji}</span>';">`
+: `<span>${emoji}</span>`;
+return `
+<div class="book-card" style="animation-delay:${i * 0.05}s">
+<div class="book-cover" style="${hasImage ? '' : `background:linear-gradient(135deg,${colors[0]},${colors[1]})`}">
+${coverContent}
+<span class="genre-badge">${b.genre}</span>
+${b.stock === 0 ? '<div class="out-of-stock-overlay">OUT OF STOCK</div>' : ''}
+</div>
+<div class="book-body">
+<div class="book-title">${b.title}</div>
+<div class="book-author">by ${b.author}</div>
+<div class="book-footer">
+<span class="book-price">₹${b.price.toFixed(2)}</span>
+<span class="stock-info ${stockClass}">${stockLabel}</span>
+</div>
+<a href="order.html?book=${b.book_id}"
+class="btn-order ${b.stock === 0 ? 'disabled' : ''}">
+${b.stock === 0 ? 'Unavailable' : 'Order Now →'}
+</a>
+</div>
+</div>`;
+}).join('');
+}
+function applyFilters() {
+const q     = document.getElementById('searchInput').value.toLowerCase();
+const genre = document.getElementById('genreFilter').value;
+const stock = document.getElementById('stockFilter').value;
+const filtered = allBooks.filter(b => {
+const matchQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+const matchG = !genre || b.genre === genre;
+const matchS = stock !== 'instock' || b.stock > 0;
+return matchQ && matchG && matchS;
+});
+renderBooks(filtered);
+}
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('genreFilter').addEventListener('change', applyFilters);
+document.getElementById('stockFilter').addEventListener('change', applyFilters);
+loadBooks();
+</script>

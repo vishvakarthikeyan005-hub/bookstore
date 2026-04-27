@@ -1,0 +1,27 @@
+<script>
+document.getElementById('loginForm').addEventListener('submit', function(e) {
+e.preventDefault();
+const username = document.getElementById('username').value;
+const password = document.getElementById('password').value;
+const errorMsg = document.getElementById('errorMessage');
+if (username === 'princy' && password === '123') {
+// Store login session
+sessionStorage.setItem('adminLoggedIn', 'true');
+sessionStorage.setItem('adminUser', username);
+window.location.href = 'admin.html';
+} else {
+// Show error message
+errorMsg.classList.add('show');
+// Clear password field
+document.getElementById('password').value = '';
+// Hide error after 3 seconds
+setTimeout(() => {
+errorMsg.classList.remove('show');
+}, 3000);
+}
+});
+// Check if already logged in
+if (sessionStorage.getItem('adminLoggedIn') === 'true') {
+window.location.href = 'admin.html';
+}
+</script>
